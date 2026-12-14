@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>오답 성찰 · 변형문제 만들기</title>
+<style>
+:root{color-scheme:light;--ink:#1d2b4f;--paper:#f7f8fa;--line:#c9d1e0;--acc:#2f5bd8;--bad:#c0392b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:#222;font:16px/1.6 "Noto Sans KR","Malgun Gothic",sans-serif}
+#app{max-width:720px;margin:0 auto;padding:20px 16px 60px}
+header{border-bottom:3px solid var(--ink);padding-bottom:10px;margin-bottom:18px;background:repeating-linear-gradient(90deg,transparent 0 23px,#e3e8f2 23px 24px)}
+h1{margin:0;font-size:22px;color:var(--ink)}
+.note{font-size:13px;color:#555;margin:4px 0 0}
+.bar{display:flex;gap:4px;margin:14px 0}
+.bar i{flex:1;height:6px;background:var(--line);border-radius:3px}
+.bar i.on{background:var(--acc)}
+h2{font-size:19px;color:var(--ink);margin:6px 0 14px}
+.f{margin:0 0 20px;padding:0;border:0}
+label.l,legend{display:block;font-weight:700;margin-bottom:4px;padding:0}
+.h{font-size:13px;color:#666;margin:0 0 6px}
+input[type=text],textarea{width:100%;font:inherit;padding:9px 10px;border:1px solid var(--line);border-radius:6px;background:#fff}
+textarea{min-height:110px;resize:vertical}
+input:focus,textarea:focus,button:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.o{display:block;padding:7px 10px;margin:4px 0;border:1px solid var(--line);border-radius:6px;background:#fff;cursor:pointer}
+.o input{margin-right:8px}
+.c{font-size:12px;color:#666;text-align:right}
+.c.bad{color:var(--bad)}
+.th{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.th div{position:relative}
+.th img{height:90px;border:1px solid var(--line);border-radius:4px;display:block}
+.th button{position:absolute;top:2px;right:2px;border:0;background:#000a;color:#fff;border-radius:50%;width:22px;height:22px;cursor:pointer}
+.nav{display:flex;justify-content:space-between;gap:10px;margin-top:26px}
+button.b{font:inherit;font-weight:700;padding:10px 22px;border-radius:6px;border:1px solid var(--ink);background:#fff;color:var(--ink);cursor:pointer}
+button.p{background:var(--ink);color:#fff}
+button:disabled{opacity:.4;cursor:not-allowed}
+.intro h3{font-size:16px;color:var(--ink);margin:22px 0 6px}.intro li{margin:4px 0}.intro p{margin:0 0 8px}
+.note.big{font-size:17px;margin-top:8px}.em{background:#fff1a8;color:#8a1c1c;padding:2px 9px;border-radius:4px;font-weight:800;font-size:22px}
+.resume{background:#eef3ff;border:1px solid var(--line);border-radius:6px;padding:10px 12px;margin-top:22px;font-size:14px}
+.msg{font-size:13px;color:var(--bad);margin-top:8px;min-height:18px}
+.sum li{margin:3px 0}
+</style></head><body>
+<div id="app"></div>
+<script>
+var UNITS={"도형의 방정식":["평면좌표","직선의 방정식","원의 방정식","도형의 이동"],"집합과 명제":["집합","명제"],"함수와 그래프":["함수","유리함수와 무리함수"]};
+var ET=["개념을 정확히 이해하지 못했다","문제 조건을 놓치거나 잘못 해석했다","어떤 방법을 써야 할지 떠올리지 못했다","방법은 알았지만 식 전개 중 막혔다","계산 실수를 했다","기타"];
+var VM=["수치 바꾸기","조건 바꾸기","구하는 것 바꾸기","조건 추가·삭제","다른 단원과 연결"];
+var GO="변형문제 만들기에도 도전할게요",NO="이번에는 여기서 제출할게요";
+var STEPS=[
+{t:"기본 정보",f:[
+{k:"id",l:"학번",y:"text",min:1},{k:"name",l:"이름",y:"text",min:1},
+{k:"unit",l:"대단원",y:"radio",dyn:1},{k:"sub",l:"중단원",y:"radio",dyn:2}]},
+{t:"문제와 나의 첫 풀이",f:[
+{k:"qimg",l:"문제 사진",y:"img"},
+{k:"first",l:"내가 처음 푼 풀이 사진",y:"img",h:"틀린 풀이를 고치거나 지우지 말고 그대로 찍어 주세요. 이 풀이가 가장 중요한 자료입니다."}]},
+{t:"막힌 지점 분석",f:[
+{k:"etype",l:"틀린 이유의 유형 (해당하는 것 모두 선택)",y:"check",o:ET},
+{k:"stuck",l:"나는 어느 단계에서 왜 막혔는가",y:"area",min:80,h:"몇 번째 줄에서 어떤 생각 때문에 틀렸는지 구체적으로 써 주세요."}]},
+{t:"올바른 풀이",f:[
+{k:"anal",l:"문제 분석: 주어진 조건과 구하는 것",y:"area",min:50},
+{k:"appr",l:"올바른 접근과 풀이의 핵심 아이디어",y:"area",min:80,h:"어떤 개념이나 방법을 쓰면 되는지, 왜 그 방법이 맞는지 설명해 주세요."},
+{k:"right",l:"올바른 풀이 사진",y:"img",h:"처음 풀이와 구분되도록 새 종이에 풀어 주세요."}]},
+{t:"성찰과 선택",f:[
+{k:"learn",l:"이번 활동에서 새롭게 알게 된 점",y:"area",min:60},
+{k:"next",l:"같은 유형의 문제를 다시 만나면 어떻게 접근할 것인가",y:"area",min:60},
+{k:"go",l:"변형문제 만들기에도 도전하시겠습니까?",y:"radio",o:[GO,NO],h:"선택 활동입니다. 하지 않아도 오답 분석만으로 활동은 완료됩니다."}]},
+{t:"변형문제 만들기",opt:1,g:"원래 문제를 바탕으로 새 문제를 만들어 봅니다. 수치 바꾸기, 조건 바꾸기, 구하는 것 바꾸기, 조건 추가·삭제, 다른 단원과 연결 중 한두 가지를 골라 보세요. 풀이 방법이 원래 문제와 완전히 같으면 변형으로 보기 어렵습니다.",f:[
+{k:"vm",l:"변형 방식 (최대 2개)",y:"check",o:VM,max:2},
+{k:"vimg",l:"나의 변형문제 (파일 업로드)",y:"img",h:"손글씨로 쓴 사진이나 문제를 만든 화면의 캡처 이미지를 올려 주세요. 사진·이미지 파일만 올릴 수 있습니다."},
+{k:"vans",l:"변형문제의 정답과 풀이 사진",y:"img",h:"내가 만든 문제를 직접 풀어 답이 나오는지 확인한 풀이를 올려 주세요."}]},
+{t:"변형 의도와 난도 조정",opt:1,f:[
+{k:"vwhy",l:"변형한 의도",y:"area",min:60,h:"원래 문제와 비교해 무엇을 새로 묻고 싶었는지 써 주세요."},
+{k:"vlv",l:"변형문제의 난도",y:"radio",o:["원래 문제보다 쉽다","비슷하다","더 어렵다"]},
+{k:"vhow",l:"난도를 그렇게 조정한 방법과 이유",y:"area",min:60,h:"예) 조건에 ‘정수’를 추가해 가능한 경우를 따져야 하므로 더 어렵게 만들었다."}]}];
+var S={},I=-1,SV=-1,KEY="odap_v1";
+try{var sv=JSON.parse(localStorage.getItem(KEY)||"{}");S=sv.S||{};SV=(sv.I==null?-1:sv.I)}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify({S:S,I:I}))}catch(e){try{var c=JSON.parse(JSON.stringify(S));["qimg","first","right","vimg","vans"].forEach(function(k){delete c[k]});localStorage.setItem(KEY,JSON.stringify({S:c,I:I}))}catch(e2){}}}
+function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function steps(){return STEPS.filter(function(s){return !s.opt||S.go===GO})}
+function ok(f){var v=S[f.k];
+if(f.y==="img")return f.opt||(v&&v.length>0);
+if(f.y==="check")return v&&v.length>0&&(!f.max||v.length<=f.max);
+if(f.y==="radio")return !!v;
+return f.min?((v||"").trim().length>=f.min):true}
+function stepOk(s){return s.f.every(ok)}
+function fld(f){var v=S[f.k],h="<fieldset class=f><legend>"+esc(f.l)+"</legend>"+(f.h?"<p class=h>"+esc(f.h)+"</p>":"");
+if(f.y==="text")h+="<input type=text data-k="+f.k+" value=\""+esc(v)+"\">";
+else if(f.y==="area")h+="<textarea data-k="+f.k+">"+esc(v)+"</textarea><div class=c data-c="+f.k+" data-m="+f.min+"></div>";
+else if(f.y==="radio"){var o=f.dyn===1?Object.keys(UNITS):f.dyn===2?(UNITS[S.unit]||[]):f.o;if(f.dyn===2&&!S.unit)h+="<p class=h>먼저 대단원을 선택하세요.</p>";o.forEach(function(x){h+="<label class=o><input type=radio name="+f.k+" data-k="+f.k+" value=\""+esc(x)+"\""+(v===x?" checked":"")+">"+esc(x)+"</label>"})}
+else if(f.y==="check"){h+=(f.max?"<p class=h>최대 "+f.max+"개까지 선택할 수 있습니다.</p>":"");f.o.forEach(function(x){h+="<label class=o><input type=checkbox data-ck="+f.k+" value=\""+esc(x)+"\""+((v||[]).indexOf(x)>-1?" checked":"")+">"+esc(x)+"</label>"})}
+else if(f.y==="img"){h+="<input type=file accept=image/* multiple data-im="+f.k+"><div class=th>";(v||[]).forEach(function(d,i){h+="<div><img src=\""+d+"\"><button type=button data-rm="+f.k+" data-i="+i+" aria-label=삭제>×</button></div>"});h+="</div>"}
+return h+"</fieldset>"}
+function intro(){var A=document.getElementById("app"),has=Object.keys(S).length>0;
+A.innerHTML="<header><h1>오답 성찰 · 변형문제 만들기</h1><p class=note>공통수학2</p></header><div class=intro>"+
+"<h3>이 활동은 무엇인가요?</h3><p>내가 틀린 문제 하나를 골라, <b>어디에서 왜 막혔는지</b> 스스로 분석하고 올바른 풀이를 정리하는 활동입니다. 원하는 사람은 그 문제를 바탕으로 나만의 변형문제를 만들어 볼 수 있습니다.</p><p>정답을 맞혔는지보다 <b>내 생각이 어디서 어떻게 달라졌는지</b>를 보는 것이 목적입니다. 작성한 내용은 선생님이 여러분의 학습 과정을 이해하는 자료로 활용합니다.</p>"+
+"<h3>이렇게 진행됩니다</h3><ol><li>기본 정보 입력과 단원 선택 (공통수학2의 대단원·중단원)</li><li>문제와 내가 처음 푼 풀이 사진 올리기</li><li>막힌 지점 분석: 틀린 이유의 유형과, 어느 단계에서 왜 막혔는지 쓰기</li><li>올바른 풀이: 문제 분석, 올바른 접근, 풀이 사진</li><li>성찰과 선택: 새롭게 알게 된 점을 쓰고, 변형문제에 도전할지 고르기</li><li>(선택) 변형문제 만들기: 변형문제 파일 올리기, 변형 의도와 난도 조정 쓰기</li><li>워드 파일로 저장해서 구글 클래스룸 과제에 제출하기</li></ol>"+
+"<h3>시작하기 전에 준비하세요</h3><ul><li>틀린 문제 하나와, 그 문제를 처음 풀었던 풀이 (지우거나 고치지 않은 것)</li><li>올바른 풀이를 쓸 새 종이와, 풀이를 사진으로 찍을 수 있는 기기</li></ul>"+
+"<h3>알아 두세요</h3><ul><li>모든 항목을 채워야 다음 단계로 넘어갈 수 있고, 서술 항목에는 최소 글자 수가 있습니다.</li><li>처음 풀이 사진은 지우거나 고치지 말고 그대로 올려 주세요. 이 풀이가 가장 중요한 자료입니다.</li><li>작성한 내용은 이 기기의 브라우저에 자동 저장되며 서버로 전송되지 않습니다. 같은 기기에서 이 파일을 다시 열면 이어서 쓸 수 있습니다.</li><li>마지막에 저장되는 워드 파일을 직접 클래스룸에 제출해야 제출이 완료됩니다.</li><li>변형문제 만들기는 선택 활동입니다.</li></ul></div>"+
+(has?"<div class=resume><b>이전에 작성하던 내용이 있습니다.</b> 이어서 작성하거나, 처음부터 새로 시작할 수 있습니다.</div><div class=nav><button class=b id=rs>처음부터 새로 시작</button><button class='b p' id=st>이어서 작성하기</button></div>":"<div class=nav><span></span><button class='b p' id=st>시작하기</button></div>");
+document.getElementById("st").onclick=function(){I=has?Math.max(SV,0):0;save();render();scrollTo(0,0)};
+if(has)document.getElementById("rs").onclick=function(){if(confirm("작성하던 내용이 모두 지워집니다. 처음부터 새로 시작할까요?")){S={};SV=-1;try{localStorage.removeItem(KEY)}catch(e){}I=0;save();render();scrollTo(0,0)}}}
+function render(){if(I<0){intro();return}var L=steps();if(I>=L.length)I=L.length-1;var s=L[I],last=I===L.length-1,h="<header><h1>오답 성찰 · 변형문제 만들기</h1><p class='note big'>마지막 단계에서 파일로 저장해 <b class=em>클래스룸에 제출</b>하세요.</p></header><div class=bar>";
+L.forEach(function(x,i){h+="<i class="+(i<=I?"on":"")+"></i>"});h+="</div><h2>"+(I+1)+" / "+L.length+" · "+esc(s.t)+"</h2>";
+if(s.g)h+="<p class=h>"+esc(s.g)+"</p>";
+s.f.forEach(function(f){h+=fld(f)});
+h+="<div class=msg id=msg></div><div class=nav><button class=b id=bk>이전</button><button class=\"b p\" id=nx>"+(last?"저장하기":"다음")+"</button></div>";
+document.getElementById("app").innerHTML=h;wire(s,last);upd(s)}
+function upd(s){document.querySelectorAll("[data-c]").forEach(function(e){var k=e.dataset.c,m=+e.dataset.m,n=(S[k]||"").trim().length;e.textContent=m?n+" / 최소 "+m+"자":n+"자";e.className="c"+(m&&n<m?" bad":"")});
+var nx=document.getElementById("nx");nx.disabled=!stepOk(s);document.getElementById("msg").textContent=stepOk(s)?"":"빈 항목이나 글자 수가 부족한 항목이 있으면 다음으로 넘어갈 수 없습니다."}
+function wire(s,last){var A=document.getElementById("app");
+A.querySelectorAll("[data-k]").forEach(function(e){e.addEventListener("input",function(){S[e.dataset.k]=e.value;save();upd(s)});
+e.addEventListener("change",function(){if(e.type==="radio"){S[e.dataset.k]=e.value;if(e.dataset.k==="unit")delete S.sub;save();render()}})});
+A.querySelectorAll("[data-ck]").forEach(function(e){e.addEventListener("change",function(){var k=e.dataset.ck,a=S[k]||[];a=e.checked?a.concat(e.value):a.filter(function(x){return x!==e.value});S[k]=a;save();render()})});
+A.querySelectorAll("[data-im]").forEach(function(e){e.addEventListener("change",function(){var k=e.dataset.im,fs=[].slice.call(e.files);Promise.all(fs.map(shrink)).then(function(r){var g=r.filter(Boolean);if(g.length<r.length)alert("읽을 수 없는 파일은 제외했습니다. 사진(JPG·PNG)이나 캡처 이미지를 올려 주세요.");S[k]=(S[k]||[]).concat(g).slice(0,4);save();render()})})});
+A.querySelectorAll("[data-rm]").forEach(function(e){e.addEventListener("click",function(){S[e.dataset.rm].splice(+e.dataset.i,1);save();render()})});
+document.getElementById("bk").onclick=function(){I--;save();render();scrollTo(0,0)};
+document.getElementById("nx").onclick=function(){if(last){done()}else{I++;save();render();scrollTo(0,0)}}}
+function shrink(f){return new Promise(function(r){var im=new Image();im.onload=function(){var s=Math.min(1,1400/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=im.width*s;c.height=im.height*s;var x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);r(c.toDataURL("image/jpeg",.75))};im.onerror=function(){r("")};im.src=URL.createObjectURL(f)}).then(function(x){return x}).catch(function(){return ""})}
+var T=(function(){var t=[],c,n,k;for(n=0;n<256;n++){c=n;for(k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+function crc(b){var c=-1;for(var i=0;i<b.length;i++)c=T[(c^b[i])&255]^(c>>>8);return(c^-1)>>>0}
+function zip(fs){var parts=[],cd=[],off=0,enc=new TextEncoder();
+fs.forEach(function(f){var nb=enc.encode(f.n),cr=crc(f.d),L=f.d.length,h=new DataView(new ArrayBuffer(30));
+h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint16(12,0x21,true);h.setUint32(14,cr,true);h.setUint32(18,L,true);h.setUint32(22,L,true);h.setUint16(26,nb.length,true);
+parts.push(new Uint8Array(h.buffer),nb,f.d);
+var c=new DataView(new ArrayBuffer(46));c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x0800,true);c.setUint16(14,0x21,true);c.setUint32(16,cr,true);c.setUint32(20,L,true);c.setUint32(24,L,true);c.setUint16(28,nb.length,true);c.setUint32(42,off,true);
+cd.push(new Uint8Array(c.buffer),nb);off+=30+nb.length+L});
+var cs=0;cd.forEach(function(x){cs+=x.length});
+var e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,fs.length,true);e.setUint16(10,fs.length,true);e.setUint32(12,cs,true);e.setUint32(16,off,true);
+return new Blob(parts.concat(cd,[new Uint8Array(e.buffer)]),{type:"application/vnd.openxmlformats-officedocument.wordprocessingml.document"})}
+function u8(s){return new TextEncoder().encode(s)}
+function b64(d){var b=atob(d.split(",")[1]),u=new Uint8Array(b.length);for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u}
+function dims(d){return new Promise(function(r){var i=new Image();i.onload=function(){r([i.width,i.height])};i.onerror=function(){r([4,3])};i.src=d})}
+var NS='xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"';
+function para(t,o){o=o||{};var rp='<w:rPr><w:rFonts w:ascii="Malgun Gothic" w:hAnsi="Malgun Gothic" w:eastAsia="Malgun Gothic"/>'+(o.b?'<w:b/>':'')+(o.c?'<w:color w:val="'+o.c+'"/>':'')+'<w:sz w:val="'+(o.s||21)+'"/></w:rPr>';
+return '<w:p><w:pPr><w:spacing w:before="'+(o.bf||0)+'" w:after="'+(o.af==null?80:o.af)+'"/></w:pPr>'+String(t).split("\n").map(function(x,i){return '<w:r>'+rp+(i?'<w:br/>':'')+'<w:t xml:space="preserve">'+esc(x)+'</w:t></w:r>'}).join("")+'</w:p>'}
+function picXml(n,cx,cy){return '<w:p><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="'+cx+'" cy="'+cy+'"/><wp:docPr id="'+n+'" name="그림 '+n+'"/><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="'+n+'" name="image'+n+'.jpg"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="rId'+(n+10)+'"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="'+cx+'" cy="'+cy+'"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>'}
+async function build(){var L=steps(),body=para("오답 성찰 · 변형문제 만들기",{b:1,s:36,c:"1D2B4F",af:60})+para("과목: 공통수학2",{c:"555555"}),rels="",fs=[],n=0;
+for(var si=0;si<L.length;si++){var s=L[si];body+=para(s.t,{b:1,s:28,c:"1D2B4F",bf:280});
+for(var fi=0;fi<s.f.length;fi++){var f=s.f[fi],v=S[f.k];body+=para(f.l,{b:1,bf:120,af:40});
+if(f.y==="img"){var a=v||[];if(!a.length)body+=para("(없음)",{c:"888888"});
+for(var i=0;i<a.length;i++){var w=await dims(a[i]),k=Math.min(5400000/w[0],4500000/w[1]);n++;
+fs.push({n:"word/media/image"+n+".jpg",d:b64(a[i])});
+rels+='<Relationship Id="rId'+(n+10)+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/image'+n+'.jpg"/>';
+body+=picXml(n,Math.round(w[0]*k),Math.round(w[1]*k))}}
+else body+=para(Array.isArray(v)?v.join(", "):(v||"(작성 안 함)"))}}
+var X='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+var head=[
+{n:"[Content_Types].xml",d:u8(X+'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="jpg" ContentType="image/jpeg"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>')},
+{n:"_rels/.rels",d:u8(X+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>')},
+{n:"word/document.xml",d:u8(X+'<w:document '+NS+'><w:body>'+body+'<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="708" w:footer="708" w:gutter="0"/></w:sectPr></w:body></w:document>')},
+{n:"word/_rels/document.xml.rels",d:u8(X+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+rels+'</Relationships>')}];
+return zip(head.concat(fs))}
+function done(){var A=document.getElementById("app");
+A.innerHTML="<header><h1>저장하기</h1></header><ol class=sum><li>아래 버튼을 누르면 <b>학번_이름_오답성찰.docx</b> 파일이 내려받아집니다.</li><li>다운로드 폴더에 저장된 이 파일을 구글 클래스룸 과제에 제출하세요.</li></ol><div class=msg id=pm></div><div class=nav><button class=b id=bk>이전</button><button class=\"b p\" id=dl>워드 파일로 저장</button></div>";
+document.getElementById("bk").onclick=render;
+document.getElementById("dl").onclick=function(){var b=this,m=document.getElementById("pm");b.disabled=true;m.style.color="#555";m.textContent="파일을 만드는 중입니다...";
+build().then(function(bl){var a=document.createElement("a");a.href=URL.createObjectURL(bl);a.download=((S.id||"")+"_"+(S.name||"")+"_오답성찰.docx").replace(/[\\\/:*?"<>|]/g,"");document.body.appendChild(a);a.click();a.remove();m.textContent="내려받았습니다. 다운로드 폴더의 파일을 클래스룸에 제출하세요.";b.disabled=false}).catch(function(){m.style.color="#c0392b";m.textContent="파일을 만들지 못했습니다. 페이지를 새로고침한 뒤 다시 시도해 주세요.";b.disabled=false})}}
+render();
+</script></body></html>
